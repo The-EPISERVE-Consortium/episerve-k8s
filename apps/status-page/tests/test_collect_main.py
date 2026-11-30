@@ -67,7 +67,7 @@ class MainTest(unittest.TestCase):
         src = collect.Sources(
             k8s_get=ready, prefect_post=prefect_post,
             alerts_get=lambda: [{"labels": {"severity": "warning"}}],
-            previous_get=lambda: None, check_url=lambda u: True)
+            previous_get=lambda: {"schema": 1, "history": {}}, check_url=lambda u: True)
         rc, _, data = self.run_main(src)
         self.assertEqual(rc, 0)
         keys = {k for k, *_ in collect.PUBLIC_SERVICES}
@@ -81,7 +81,7 @@ class MainTest(unittest.TestCase):
     def test_main_survives_failing_sources(self):
         src = collect.Sources(
             k8s_get=boom, prefect_post=boom, alerts_get=boom,
-            previous_get=lambda: None, check_url=boom, check_doip=boom)
+            previous_get=lambda: {"schema": 1, "history": {}}, check_url=boom, check_doip=boom)
         rc, text, data = self.run_main(src)
         self.assertEqual(rc, 0)
         self.assertEqual(len(data["items"]), 10)
@@ -97,7 +97,7 @@ class MainTest(unittest.TestCase):
             return ready(path)
         src = collect.Sources(
             k8s_get=k8s, prefect_post=prefect_post, alerts_get=lambda: [],
-            previous_get=lambda: None, check_url=lambda u: True)
+            previous_get=lambda: {"schema": 1, "history": {}}, check_url=lambda u: True)
         _, _, data = self.run_main(src)
         comp = data["items"]["prefect.components"]
         self.assertEqual((comp["group"], comp["name"], comp["ok"]), ("prefect", "Components", False))
@@ -106,7 +106,7 @@ class MainTest(unittest.TestCase):
     def test_all_flows_item(self):
         src = collect.Sources(
             k8s_get=ready, prefect_post=prefect_post, alerts_get=lambda: [],
-            previous_get=lambda: None, check_url=lambda u: True)
+            previous_get=lambda: {"schema": 1, "history": {}}, check_url=lambda u: True)
         _, _, data = self.run_main(src)
         f = data["items"]["prefect.flows"]
         self.assertEqual((f["group"], f["name"]), ("prefect", "All flows"))
@@ -115,18 +115,9 @@ class MainTest(unittest.TestCase):
     def test_all_flows_down_without_flows(self):
         src = collect.Sources(
             k8s_get=ready, prefect_post=boom, alerts_get=lambda: [],
-            previous_get=lambda: None, check_url=lambda u: True)
+            previous_get=lambda: {"schema": 1, "history": {}}, check_url=lambda u: True)
         _, _, data = self.run_main(src)
         self.assertFalse(data["items"]["prefect.flows"]["ok"])
-
-    def test_malformed_previous_starts_fresh(self):
-        src = collect.Sources(
-            k8s_get=ready, prefect_post=prefect_post,
-            alerts_get=lambda: [], previous_get=lambda: {"schema": 1, "history": 5},
-            check_url=lambda u: True)
-        rc, _, data = self.run_main(src)
-        self.assertEqual(rc, 0)
-        self.assertEqual(len(data["history"]), 10)
 
     def test_collect_flows_skips_paused_and_unscheduled(self):
         def post(path, body):
@@ -170,7 +161,7 @@ class MainTest(unittest.TestCase):
     def test_one_failed_runs_query_keeps_other_flows(self):
         src = collect.Sources(
             k8s_get=ready, prefect_post=self.failing_post({"b"}),
-            alerts_get=lambda: [], previous_get=lambda: None,
+            alerts_get=lambda: [], previous_get=lambda: {"schema": 1, "history": {}},
             check_url=lambda u: True)
         rc, text, data = self.run_main(src)
         flows = {f["name"]: f for f in data["flows"]}
@@ -188,7 +179,7 @@ class MainTest(unittest.TestCase):
     def test_all_failed_runs_queries_scheduler_down(self):
         src = collect.Sources(
             k8s_get=ready, prefect_post=self.failing_post({"a", "b"}),
-            alerts_get=lambda: [], previous_get=lambda: None,
+            alerts_get=lambda: [], previous_get=lambda: {"schema": 1, "history": {}},
             check_url=lambda u: True)
         rc, text, data = self.run_main(src)
         self.assertEqual(len(data["flows"]), 2)
@@ -237,6 +228,7 @@ class MainTest(unittest.TestCase):
 
     def test_previous_unreadable_fails_without_output(self):
         for error in (OSError("x"), ValueError("bad json"),
+                      urllib.error.HTTPError("u", 404, "Not Found", None, None),
                       urllib.error.HTTPError("u", 503, "down", None, None)):
             calls = []
 
@@ -246,15 +238,16 @@ class MainTest(unittest.TestCase):
             self.assertEqual(self.run_previous(previous), (1, None))
             self.assertEqual(len(calls), 3)
 
-    def test_previous_not_found_starts_empty(self):
-        calls = []
+    def test_previous_invalid_fails_without_output(self):
+        for prev in (None, [], {}, {"schema": 1}, {"schema": 1, "history": None},
+                     {"schema": 1, "history": 5}, {"schema": 2, "history": {}},
+                     {"schema": 1, "history": {"web.api": 5}}):
+            with self.subTest(prev=prev):
+                self.assertEqual(self.run_previous(lambda: prev), (1, None))
 
-        def previous():
-            calls.append(1)
-            raise urllib.error.HTTPError("u", 404, "Not Found", None, None)
-        rc, data = self.run_previous(previous)
+    def test_empty_previous_history_is_valid(self):
+        rc, data = self.run_previous(lambda: {"schema": 1, "history": {}})
         self.assertEqual(rc, 0)
-        self.assertEqual(len(calls), 1)
         self.assertEqual(len(data["history"]["web.api"]), 1)
 
     def test_doip_item_needs_http_and_tcp(self):
@@ -267,7 +260,7 @@ class MainTest(unittest.TestCase):
                 return tcp
             src = collect.Sources(
                 k8s_get=ready, prefect_post=prefect_post, alerts_get=lambda: [],
-                previous_get=lambda: None, check_doip=doip,
+                previous_get=lambda: {"schema": 1, "history": {}}, check_doip=doip,
                 check_url=lambda u: http or "doip" not in u)
             _, _, data = self.run_main(src)
             self.assertEqual(data["items"]["web.doip"]["ok"], expected)

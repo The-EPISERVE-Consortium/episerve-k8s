@@ -101,7 +101,7 @@ class CollectTests(unittest.TestCase):
     def test_main_writes_specs(self):
         src = collect.Sources(
             k8s_get=ready, prefect_post=prefect_post, alerts_get=lambda: [],
-            previous_get=lambda: None, check_url=lambda u: True,
+            previous_get=lambda: {"schema": 1, "history": {}}, check_url=lambda u: True,
             github_get=github_get, api_get=api_get, api_post=api_post,
             ckan_get=ckan_get)
         with tempfile.TemporaryDirectory() as d:

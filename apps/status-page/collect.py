@@ -101,9 +101,7 @@ def count_alerts(alerts):
 
 
 def merge_history(previous, items, today):
-    old = {}
-    if previous and previous.get("schema") == 1:
-        old = previous.get("history") or {}
+    old = previous["history"]
     cutoff = (today - timedelta(days=HISTORY_DAYS)).isoformat()
     day = today.isoformat()
     history = {}
@@ -412,16 +410,18 @@ def default_sources(env):
 
 
 def fetch_previous(get, attempts=3):
-    """The last published status, or None if there is none yet (HTTP 404).
+    """The last published status. Raises when it cannot be read or is not valid.
 
-    Raises when it cannot be read.
+    HTTP 404 is an error too: GitHub can return it although the file exists, and
+    starting over would lose the history.
     """
     for attempt in range(1, attempts + 1):
         try:
-            return get()
+            previous = get()
+            if previous["schema"] != 1 or not isinstance(previous["history"], dict):
+                raise ValueError("not a status file")
+            return previous
         except Exception as exc:
-            if isinstance(exc, urllib.error.HTTPError) and exc.code == 404:
-                return None
             _log("previous", exc)
             if attempt == attempts:
                 raise
@@ -489,8 +489,10 @@ def main(env=os.environ, sources=None):
     try:
         status = build_status(now, items, flows, alerts, previous, specs)
     except Exception as exc:
+        # As above: never replace the stored history by an empty one.
         _log("history", exc)
-        status = build_status(now, items, flows, alerts, None, specs)
+        print("previous status unusable, nothing written", file=sys.stderr)
+        return 1
 
     try:
         with open(env.get("OUTPUT", "/work/status.json"), "w") as f:

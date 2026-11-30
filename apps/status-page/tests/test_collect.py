@@ -122,19 +122,15 @@ class HistoryTests(unittest.TestCase):
         self.assertNotIn("2026-10-27", h["web.api"])
         self.assertIn("2026-10-28", h["web.api"])
 
-    def test_merge_history_without_previous(self):
-        h = collect.merge_history(None, {"web.api": {"ok": False}}, self.today)
+    def test_merge_history_empty_previous(self):
+        h = collect.merge_history({"schema": 1, "history": {}}, {"web.api": {"ok": False}}, self.today)
         self.assertEqual(h, {"web.api": {"2026-11-26": [0, 1]}})
-
-    def test_merge_history_ignores_other_schema(self):
-        prev = {"schema": 2, "history": {"web.api": {"2026-11-26": [3, 4]}}}
-        h = collect.merge_history(prev, {"web.api": {"ok": True}}, self.today)
-        self.assertEqual(h, {"web.api": {"2026-11-26": [1, 1]}})
 
 
 class BuildStatusTests(unittest.TestCase):
     def test_build_status_shape(self):
-        s = collect.build_status(NOW, {"web.api": {"ok": True}}, [], None, None)
+        s = collect.build_status(NOW, {"web.api": {"ok": True}}, [], None,
+                                 {"schema": 1, "history": {}})
         self.assertEqual(set(s), {"schema", "generated_at", "alerts", "items",
                                   "flows", "history", "specs"})
         self.assertEqual(s["schema"], 1)
