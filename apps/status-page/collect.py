@@ -250,7 +250,8 @@ def collect_flows(post, now, failed=None):
     return sorted(flows, key=lambda f: f["name"])
 
 
-SPECS = [("model-card", "model_card"), ("fdo", "fdo")]
+SPECS = [("model-card", "model_card"), ("fdo", "fdo"),
+         ("pathogen-card", "pathogen_card")]
 GITHUB_SPECS = "/repos/The-EPISERVE-Consortium/episerve_specs"
 _RELEASE_RE = re.compile(r"^(?:v|episerve-specs )?(\d+)\.(\d+)\.(\d+)$")
 _SCHEMA_RE = re.compile(r"^v(\d+)\.schema\.json$")
@@ -325,7 +326,7 @@ def collect_specs(github_get, api_get, api_post, ckan_get):
     api_versions = None
     try:
         schemas = api_get("/schemas")
-        api_versions = {spec: [str(v) for v in (schemas.get(spec) or {}).get("versions")]
+        api_versions = {spec: [str(v) for v in (schemas.get(spec) or {}).get("versions") or []]
                         for spec, _ in SPECS}
     except Exception as exc:
         _log("api", exc)

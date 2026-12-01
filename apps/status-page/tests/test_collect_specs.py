@@ -26,7 +26,7 @@ def github_get(path):
 
 
 def api_get(path):
-    return {"fdo": {"versions": ["1"]}, "model-card": {"versions": ["1"]}}
+    return {spec: {"versions": ["1"]} for spec in ("fdo", "model-card", "pathogen-card")}
 
 
 def api_post(path, body=None):
@@ -81,7 +81,23 @@ class CollectTests(unittest.TestCase):
             {"spec": "model-card", "github": gh, "api": api,
              "catalog": {"releases": ["0.7.1"], "valid": 1, "total": 1, "warnings": 1}},
             {"spec": "fdo", "github": gh, "api": api,
+             "catalog": {"recorded": False}},
+            {"spec": "pathogen-card", "github": gh, "api": api,
              "catalog": {"recorded": False}}]})
+
+    def test_collect_specs_api_without_a_new_spec(self):
+        def old_get(path):
+            return {k: v for k, v in api_get(path).items() if k != "pathogen-card"}
+
+        def old_post(path, body=None):
+            if path.endswith("/pathogen-card"):
+                raise OSError("404")
+            return api_post(path, body)
+        s = collect.collect_specs(github_get, old_get, old_post, ckan_get)
+        rows = {row["spec"]: row for row in s["rows"]}
+        self.assertIsNone(rows["pathogen-card"]["api"])
+        for spec in ("model-card", "fdo"):
+            self.assertEqual(rows[spec]["api"], {"release": "0.7.0", "versions": ["1"]})
 
     def test_collect_specs_github_down(self):
         def down(path):
