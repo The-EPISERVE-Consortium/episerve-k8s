@@ -252,6 +252,11 @@ def collect_flows(post, now, failed=None):
 
 SPECS = [("model-card", "model_card"), ("fdo", "fdo"),
          ("pathogen-card", "pathogen_card")]
+# The specs whose validation the sync flows record in the catalog: spec -> (group, extra).
+CATALOG_CHECKS = {
+    "model-card": ("type-model", "model_card_validation"),
+    "pathogen-card": ("type-pathogen-card", "pathogen_card_validation"),
+}
 GITHUB_SPECS = "/repos/The-EPISERVE-Consortium/episerve_specs"
 _RELEASE_RE = re.compile(r"^(?:v|episerve-specs )?(\d+)\.(\d+)\.(\d+)$")
 _SCHEMA_RE = re.compile(r"^v(\d+)\.schema\.json$")
@@ -281,11 +286,11 @@ def schema_versions(file_names):
     return [str(n) for n in sorted(nums)]
 
 
-def catalog_summary(packages):
+def catalog_summary(packages, key="model_card_validation"):
     releases, valid, warnings = set(), 0, 0
     for pkg in packages:
         raw = next((e.get("value") for e in pkg.get("extras") or []
-                    if e.get("key") == "model_card_validation"), None)
+                    if e.get("key") == key), None)
         try:
             val = json.loads(raw)
         except (TypeError, ValueError):
@@ -339,12 +344,14 @@ def collect_specs(github_get, api_get, api_post, ckan_get):
             _log("api", exc)
             api_release[spec] = None
 
-    catalog = None
-    try:
-        res = ckan_get("/api/3/action/package_search?fq=groups:type-model&rows=1000")
-        catalog = catalog_summary(res["result"]["results"])
-    except Exception as exc:
-        _log("catalog", exc)
+    catalogs = {}
+    for spec, (group, key) in CATALOG_CHECKS.items():
+        try:
+            res = ckan_get(f"/api/3/action/package_search?fq=groups:{group}&rows=1000")
+            catalogs[spec] = catalog_summary(res["result"]["results"], key)
+        except Exception as exc:
+            _log("catalog", exc)
+            catalogs[spec] = None
 
     rows = []
     for spec, _ in SPECS:
@@ -354,7 +361,7 @@ def collect_specs(github_get, api_get, api_post, ckan_get):
         api = ({"release": rel, "versions": api_versions[spec]}
                if rel and api_versions else None)
         rows.append({"spec": spec, "github": github, "api": api,
-                     "catalog": catalog if spec == "model-card" else {"recorded": False}})
+                     "catalog": catalogs[spec] if spec in catalogs else {"recorded": False}})
     return {"latest": latest, "rows": rows}
 
 

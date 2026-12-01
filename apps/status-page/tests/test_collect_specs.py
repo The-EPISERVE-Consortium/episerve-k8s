@@ -34,6 +34,10 @@ def api_post(path, body=None):
 
 
 def ckan_get(path):
+    if "type-pathogen-card" in path:
+        val = {"validator": "episerve-specs 0.8.0", "valid": True, "issues": []}
+        return {"result": {"count": 1, "results": [{"name": "q1", "extras": [
+            {"key": "pathogen_card_validation", "value": json.dumps(val)}]}]}}
     return {"result": {"count": 1, "results": [
         card("episerve-specs 0.7.1", [{"severity": "warning", "message": "secret text",
                                        "path": "a"}])]}}
@@ -83,7 +87,16 @@ class CollectTests(unittest.TestCase):
             {"spec": "fdo", "github": gh, "api": api,
              "catalog": {"recorded": False}},
             {"spec": "pathogen-card", "github": gh, "api": api,
-             "catalog": {"recorded": False}}]})
+             "catalog": {"releases": ["0.8.0"], "valid": 1, "total": 1, "warnings": 0}}]})
+
+    def test_one_failing_catalog_query_keeps_the_other(self):
+        def partly(path):
+            if "type-pathogen-card" in path:
+                raise OSError("down")
+            return ckan_get(path)
+        rows = {r["spec"]: r for r in collect.collect_specs(github_get, api_get, api_post, partly)["rows"]}
+        self.assertIsNone(rows["pathogen-card"]["catalog"])
+        self.assertEqual(rows["model-card"]["catalog"]["total"], 1)
 
     def test_collect_specs_api_without_a_new_spec(self):
         def old_get(path):
