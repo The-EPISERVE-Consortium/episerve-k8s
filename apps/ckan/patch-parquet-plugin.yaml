@@ -13,7 +13,7 @@ spec:
             - install
             - --user
             - --quiet
-            - git+https://github.com/DataShades/ckanext-parquet.git@49002f5f6d782243920dd9d8d1ef82eeb771abcb
+            - git+https://github.com/The-EPISERVE-Consortium/ckanext-parquet.git@6f8b2659f41783623741134288f6a1c024af7913
             - git+https://github.com/The-EPISERVE-Consortium/ckanext-episerve-theme.git
           env:
             - name: HOME

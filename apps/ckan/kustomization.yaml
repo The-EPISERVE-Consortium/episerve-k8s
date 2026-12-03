@@ -58,6 +58,9 @@ patches:
       kind: Secret
       name: ckansysadminapitoken
   # Install ckanext-parquet via an init container (no custom image required).
+  # It comes from our fork (branch update-viewer-dependencies): upstream bundles
+  # hyparquet 1.20.2, which leaves cells empty after sorting. Switch back to
+  # DataShades/ckanext-parquet once the dependency update is merged there.
   # The emptyDir at /app/.local is HOME for the ckan user, so pip --user installs are
   # picked up automatically by Python's site module without any PYTHONPATH changes.
   - path: patch-parquet-plugin.yaml
