@@ -8,7 +8,7 @@ postgresql:
     persistence:
       enabled: true
       storageClass: csi-rbd-sc
-      size: 1Gi
+      size: 5Gi
 server:
   uiConfig:
     prefectUiApiUrl: "https://prefect.episerve.zib.de/api"
