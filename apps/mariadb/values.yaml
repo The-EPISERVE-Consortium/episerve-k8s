@@ -3,6 +3,8 @@ auth:
   database: test
   username: mariadb
 primary:
+  livenessProbe:
+    timeoutSeconds: 5
   persistence:
     enabled: true
     storageClass: csi-rbd-sc
