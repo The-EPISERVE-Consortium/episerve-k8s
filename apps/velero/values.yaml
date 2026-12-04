@@ -33,6 +33,7 @@ initContainers:
 deployNodeAgent: true
 
 extraObjects:
+  # Propagate dump failures through gzip so onError: Fail rejects incomplete DB backups.
   # ── CKAN ─────────────────────────────────────────────────────────────────
   - apiVersion: velero.io/v1
     kind: Schedule
@@ -60,6 +61,8 @@ extraObjects:
                     onError: Fail
                     command:
                       - /bin/bash
+                      - -o
+                      - pipefail
                       - -c
                       - PGPASSWORD=$(cat /opt/bitnami/postgresql/secrets/postgres-password) pg_dumpall -U postgres | gzip > /bitnami/postgresql/velero-backup.sql.gz
               post:
@@ -98,6 +101,8 @@ extraObjects:
                     onError: Fail
                     command:
                       - /bin/bash
+                      - -o
+                      - pipefail
                       - -c
                       - PGPASSWORD=$(cat /opt/bitnami/postgresql/secrets/postgres-password) pg_dumpall -U postgres | gzip > /bitnami/postgresql/velero-backup.sql.gz
               post:
@@ -137,6 +142,8 @@ extraObjects:
                     onError: Fail
                     command:
                       - /bin/bash
+                      - -o
+                      - pipefail
                       - -c
                       - PGPASSWORD=$POSTGRES_POSTGRES_PASSWORD pg_dumpall -U postgres | gzip > /bitnami/postgresql/velero-backup.sql.gz
               post:
@@ -175,6 +182,8 @@ extraObjects:
                     onError: Fail
                     command:
                       - /bin/bash
+                      - -o
+                      - pipefail
                       - -c
                       - PGPASSWORD=$POSTGRES_POSTGRES_PASSWORD pg_dumpall -U postgres | gzip > /bitnami/postgresql/velero-backup.sql.gz
               post:
@@ -214,6 +223,8 @@ extraObjects:
                     onError: Fail
                     command:
                       - /bin/bash
+                      - -o
+                      - pipefail
                       - -c
                       - mysqldump -u root -p"$(cat $MARIADB_ROOT_PASSWORD_FILE)" --all-databases | gzip > /bitnami/mariadb/velero-backup.sql.gz
               post:
@@ -237,6 +248,8 @@ extraObjects:
                     onError: Fail
                     command:
                       - /bin/bash
+                      - -o
+                      - pipefail
                       - -c
                       - PGPASSWORD=$(cat /opt/bitnami/postgresql/secrets/postgres-password) pg_dumpall -U postgres | gzip > /bitnami/postgresql/velero-backup.sql.gz
               post:
@@ -261,6 +274,8 @@ extraObjects:
                     onError: Fail
                     command:
                       - /bin/bash
+                      - -o
+                      - pipefail
                       - -c
                       - PGPASSWORD=$POSTGRES_PASSWORD pg_dump -U prefect prefect | gzip > /bitnami/postgresql/velero-backup.sql.gz
               post:
@@ -299,6 +314,8 @@ extraObjects:
                     onError: Fail
                     command:
                       - /bin/bash
+                      - -o
+                      - pipefail
                       - -c
                       - mysqldump -u root -p"$(cat $MARIADB_ROOT_PASSWORD_FILE)" --all-databases | gzip > /bitnami/mariadb/velero-backup.sql.gz
               post:
@@ -322,6 +339,8 @@ extraObjects:
                     onError: Fail
                     command:
                       - /bin/bash
+                      - -o
+                      - pipefail
                       - -c
                       - PGPASSWORD=$(cat /opt/bitnami/postgresql/secrets/postgres-password) pg_dumpall -U postgres | gzip > /bitnami/postgresql/velero-backup.sql.gz
               post:
@@ -346,6 +365,8 @@ extraObjects:
                     onError: Fail
                     command:
                       - /bin/bash
+                      - -o
+                      - pipefail
                       - -c
                       - PGPASSWORD=$POSTGRES_PASSWORD pg_dump -U prefect prefect | gzip > /bitnami/postgresql/velero-backup.sql.gz
               post:

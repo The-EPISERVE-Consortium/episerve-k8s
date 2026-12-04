@@ -28,6 +28,13 @@ Each runs a pre-hook that dumps the database to a file on its data PVC
 the volume with Kopia (`defaultVolumesToFsBackup: true`, `snapshotVolumes: false` —
 no dependency on CSI snapshots surviving).
 
+All ten database dump pre-hooks use `bash -o pipefail -c` and `onError: Fail`.
+A dump failure therefore fails the hook even if `gzip` exits successfully, and
+Velero must not accept that database volume as a successful backup. Inspect the
+backup phase, hook status and logs; a gzip file alone does not establish that the
+SQL dump completed. This was hardened after a MariaDB restart interrupted a dump
+on 2026-12-04 while the old pipeline still returned success.
+
 | Namespace | Schedules (daily / weekly cron) | State captured | DB dump hook |
 |---|---|---|---|
 | `ckan` | `0 2 * * *` / `0 4 * * 0` | filestore PVC, Postgres, Solr, Zookeeper | `pg_dumpall` (roles + all DBs) |
