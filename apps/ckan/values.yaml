@@ -127,6 +127,22 @@ postgresql:
     tag: 17.6.0
   persistence:
     size: 8Gi
+  primary:
+    resources:
+      requests:
+        cpu: "500m"
+        memory: 1Gi
+      limits:
+        cpu: "2"
+        memory: 2Gi
+    extendedConfiguration: |
+      shared_buffers = 512MB
+      work_mem = 32MB
+      maintenance_work_mem = 256MB
+      effective_cache_size = 1536MB
+    livenessProbe:
+      timeoutSeconds: 15
+      failureThreshold: 12
   auth:
     existingSecret: ckan-db-credentials
     secretKeys:
