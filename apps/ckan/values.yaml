@@ -25,6 +25,8 @@ ckan:
       value: "image"
     - name: CKAN__UPLOAD__ADMIN__MIMETYPES
       value: "image/png image/gif image/jpeg"
+    - name: CKAN__AUTH__PUBLIC_USER_DETAILS
+      value: "false"
     - name: JWT_ENCODE_SECRET
       valueFrom:
         secretKeyRef:
