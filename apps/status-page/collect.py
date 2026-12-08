@@ -251,11 +251,14 @@ def collect_flows(post, now, failed=None):
 
 
 SPECS = [("model-card", "model_card"), ("fdo", "fdo"),
-         ("pathogen-card", "pathogen_card")]
-# The specs whose validation the sync flows record in the catalog: spec -> (group, extra).
+         ("pathogen-card", "pathogen_card"), ("benchmark-definition", "benchmark_definition")]
+# The specs whose validation the sync flows record in the catalog: spec -> (group, where).
+# where is a package extra's key, or ("resource", name): the spec_validation of the
+# package's resource of that name.
 CATALOG_CHECKS = {
     "model-card": ("type-model", "model_card_validation"),
     "pathogen-card": ("type-pathogen-card", "pathogen_card_validation"),
+    "benchmark-definition": ("type-benchmark-data", ("resource", "benchmark-definition.json")),
 }
 GITHUB_SPECS = "/repos/The-EPISERVE-Consortium/episerve_specs"
 _RELEASE_RE = re.compile(r"^(?:v|episerve-specs )?(\d+)\.(\d+)\.(\d+)$")
@@ -286,11 +289,18 @@ def schema_versions(file_names):
     return [str(n) for n in sorted(nums)]
 
 
+def _recorded_validation(pkg, key):
+    """The validation JSON recorded for a package: an extra's value, or a resource's spec_validation."""
+    if isinstance(key, tuple):
+        return next((r.get("spec_validation") for r in pkg.get("resources") or []
+                     if r.get("name") == key[1]), None)
+    return next((e.get("value") for e in pkg.get("extras") or [] if e.get("key") == key), None)
+
+
 def catalog_summary(packages, key="model_card_validation"):
     releases, valid, warnings = set(), 0, 0
     for pkg in packages:
-        raw = next((e.get("value") for e in pkg.get("extras") or []
-                    if e.get("key") == key), None)
+        raw = _recorded_validation(pkg, key)
         try:
             val = json.loads(raw)
         except (TypeError, ValueError):

@@ -26,7 +26,7 @@ def github_get(path):
 
 
 def api_get(path):
-    return {spec: {"versions": ["1"]} for spec in ("fdo", "model-card", "pathogen-card")}
+    return {spec: {"versions": ["1"]} for spec in ("fdo", "model-card", "pathogen-card", "benchmark-definition")}
 
 
 def api_post(path, body=None):
@@ -34,6 +34,11 @@ def api_post(path, body=None):
 
 
 def ckan_get(path):
+    if "type-benchmark-data" in path:
+        val = {"validator": "episerve-specs 0.8.0", "valid": False, "issues": [{"severity": "error"}]}
+        return {"result": {"count": 1, "results": [{"name": "q2", "resources": [
+            {"name": "fdo.json"},
+            {"name": "benchmark-definition.json", "spec_validation": json.dumps(val)}]}]}}
     if "type-pathogen-card" in path:
         val = {"validator": "episerve-specs 0.8.0", "valid": True, "issues": []}
         return {"result": {"count": 1, "results": [{"name": "q1", "extras": [
@@ -65,6 +70,14 @@ class ParseTests(unittest.TestCase):
         names = ["v10.schema.json", "v2.schema.json", "README.md", "checks.py"]
         self.assertEqual(collect.schema_versions(names), ["2", "10"])
 
+    def test_catalog_reads_a_resource_validation(self):
+        val = json.dumps({"validator": "episerve-specs 0.9.0", "valid": True,
+                          "issues": [{"severity": "warning"}]})
+        pk = [{"name": "b1", "resources": [{"name": "benchmark-definition.json", "spec_validation": val}]},
+              {"name": "b2", "resources": [{"name": "fdo.json"}]}]
+        self.assertEqual(collect.catalog_summary(pk, ("resource", "benchmark-definition.json")),
+                         {"releases": ["0.9.0"], "valid": 1, "total": 2, "warnings": 1})
+
     def test_catalog_counts_cards_without_validation(self):
         pk = [card("episerve-specs 0.7.1", [{"severity": "warning"}]),
               card("episerve-specs 0.7.0"),
@@ -87,7 +100,9 @@ class CollectTests(unittest.TestCase):
             {"spec": "fdo", "github": gh, "api": api,
              "catalog": {"recorded": False}},
             {"spec": "pathogen-card", "github": gh, "api": api,
-             "catalog": {"releases": ["0.8.0"], "valid": 1, "total": 1, "warnings": 0}}]})
+             "catalog": {"releases": ["0.8.0"], "valid": 1, "total": 1, "warnings": 0}},
+            {"spec": "benchmark-definition", "github": gh, "api": api,
+             "catalog": {"releases": ["0.8.0"], "valid": 0, "total": 1, "warnings": 0}}]})
 
     def test_one_failing_catalog_query_keeps_the_other(self):
         def partly(path):
