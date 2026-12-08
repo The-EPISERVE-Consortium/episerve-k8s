@@ -46,7 +46,7 @@ spec:
             - name: LAKEFS_URL
               value: "https://lake-episerve.zib.de"
             - name: LAKEFS_REPOS
-              value: "data-processed,model-runs,models,benchmarks,pathogen-cards"
+              value: "data-processed,model-runs,models,benchmarks,pathogen-cards,scenario-cards"
             - name: LAKEFS_USER
               valueFrom:
                 secretKeyRef:
