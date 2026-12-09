@@ -69,11 +69,6 @@ spec:
                 secretKeyRef:
                   name: lakefs-credentials
                   key: lakefs-secret-key
-            - name: CKAN_API_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: ckan-credentials
-                  key: ckan-api-token
             - name: AGENTMAIL_API_KEY
               valueFrom:
                 secretKeyRef:
