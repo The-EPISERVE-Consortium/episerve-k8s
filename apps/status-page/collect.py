@@ -251,7 +251,7 @@ def collect_flows(post, now, failed=None):
 
 
 SPECS = [("model-card", "model_card"), ("fdo", "fdo"),
-         ("pathogen-card", "pathogen_card"), ("scenario-card", "scenario_card"),
+         ("pathogen-card", "pathogen_card"), ("scenario-card", "scenario_card"), ("publication", "publication"),
          ("benchmark-definition", "benchmark_definition")]
 # The specs whose validation the sync flows record in the catalog: spec -> (group, where).
 # where is a package extra's key, or ("resource", name): the spec_validation of the
@@ -260,6 +260,7 @@ CATALOG_CHECKS = {
     "model-card": ("type-model", "model_card_validation"),
     "pathogen-card": ("type-pathogen-card", "pathogen_card_validation"),
     "scenario-card": ("type-scenario-card", "scenario_card_validation"),
+    "publication": ("type-publication", "publication_validation"),
     "benchmark-definition": ("type-benchmark-data", ("resource", "benchmark-definition.json")),
 }
 GITHUB_SPECS = "/repos/The-EPISERVE-Consortium/episerve_specs"

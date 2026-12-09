@@ -27,7 +27,7 @@ def github_get(path):
 
 def api_get(path):
     return {spec: {"versions": ["1"]} for spec in ("fdo", "model-card", "pathogen-card", "scenario-card",
-                                                "benchmark-definition")}
+                                                "publication", "benchmark-definition")}
 
 
 def api_post(path, body=None):
@@ -40,6 +40,10 @@ def ckan_get(path):
         return {"result": {"count": 1, "results": [{"name": "q2", "resources": [
             {"name": "fdo.json"},
             {"name": "benchmark-definition.json", "spec_validation": json.dumps(val)}]}]}}
+    if "type-publication" in path:
+        val = {"validator": "episerve-specs 0.23.0", "valid": True, "issues": []}
+        return {"result": {"count": 1, "results": [{"name": "q4", "extras": [
+            {"key": "publication_validation", "value": json.dumps(val)}]}]}}
     if "type-scenario-card" in path:
         val = {"validator": "episerve-specs 0.19.0", "valid": True, "issues": [{"severity": "warning"}]}
         return {"result": {"count": 1, "results": [{"name": "q3", "extras": [
@@ -108,6 +112,8 @@ class CollectTests(unittest.TestCase):
              "catalog": {"releases": ["0.8.0"], "valid": 1, "total": 1, "warnings": 0}},
             {"spec": "scenario-card", "github": gh, "api": api,
              "catalog": {"releases": ["0.19.0"], "valid": 1, "total": 1, "warnings": 1}},
+            {"spec": "publication", "github": gh, "api": api,
+             "catalog": {"releases": ["0.23.0"], "valid": 1, "total": 1, "warnings": 0}},
             {"spec": "benchmark-definition", "github": gh, "api": api,
              "catalog": {"releases": ["0.8.0"], "valid": 0, "total": 1, "warnings": 0}}]})
 
